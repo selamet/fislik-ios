@@ -49,6 +49,10 @@ struct MainView: View {
             // A row of its own (not a safe-area inset): the tab screens draw
             // their headers into the top safe area, so an inset would sit on
             // top of them.
+            if updates.showBanner {
+                UpdateBanner(checker: updates)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
             if app.user?.needsEmailVerification == true && app.user?.impersonated != true {
                 EmailVerifyBanner()
                     .transition(.move(edge: .top).combined(with: .opacity))
@@ -62,6 +66,10 @@ struct MainView: View {
             }
         }
         .animation(.easeOut(duration: 0.25), value: app.user?.needsEmailVerification)
+        .animation(.easeOut(duration: 0.25), value: updates.showBanner)
+        .sheet(isPresented: Bindable(updates).showSheet) {
+            UpdateSheet(checker: updates)
+        }
         .overlay(alignment: .bottom) {
             if app.sessionExpired {
                 SessionExpiredBanner { app.signOutLocally() }
@@ -80,12 +88,14 @@ struct MainView: View {
                 Task { await NotificationsStore.shared.refresh() }
             }
             await askForPushOnce()
+            await updates.check()
         }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
             case .active:
                 NotificationsStore.shared.startPolling()
                 UploadQueue.shared.pump()
+                Task { await updates.check() }
             case .background:
                 NotificationsStore.shared.stopPolling()
             default: break
@@ -94,6 +104,7 @@ struct MainView: View {
     }
 
     @Environment(\.scenePhase) private var scenePhase
+    @State private var updates = UpdateChecker.shared
     @AppStorage("pushAsked") private var pushAsked = false
 
     /// Ask for notification permission once after the first sign-in; afterwards just re-register.
