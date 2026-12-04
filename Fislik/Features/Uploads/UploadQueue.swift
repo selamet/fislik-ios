@@ -55,6 +55,9 @@ final class UploadQueue {
     var notice: String?
     @ObservationIgnored private var running: Set<String> = []
     @ObservationIgnored private let maxConcurrent = 2
+    /// Receipts created by finished uploads this session, so a camera shot can
+    /// still be withdrawn after its item left the list.
+    @ObservationIgnored private var finished: [String: (receiptId: String, companyId: String?)] = [:]
 
     private let dir: URL = {
         let d = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("uploads", isDirectory: true)
@@ -101,10 +104,12 @@ final class UploadQueue {
         add(data: imageData, filename: filename, contentType: "image/jpeg", needsCompression: true, period: period, clientId: clientId)
     }
 
-    func enqueue(image: UIImage, period: Period, clientId: String? = nil) {
-        guard let data = ImageCompressor.jpeg(from: image) else { return }
+    /// Returns the upload id, so the caller can withdraw it later.
+    @discardableResult
+    func enqueue(image: UIImage, period: Period, clientId: String? = nil) -> String? {
+        guard let data = ImageCompressor.jpeg(from: image) else { return nil }
         let name = "IMG_\(Int(Date().timeIntervalSince1970) % 10000).jpg"
-        add(data: data, filename: name, contentType: "image/jpeg", needsCompression: false, period: period, clientId: clientId)
+        return add(data: data, filename: name, contentType: "image/jpeg", needsCompression: false, period: period, clientId: clientId)
     }
 
     func enqueue(pdfURL: URL, period: Period, clientId: String? = nil) {
@@ -114,7 +119,8 @@ final class UploadQueue {
         add(data: data, filename: pdfURL.lastPathComponent, contentType: "application/pdf", needsCompression: false, period: period, clientId: clientId)
     }
 
-    private func add(data: Data, filename: String, contentType: String, needsCompression: Bool, period: Period, clientId: String?) {
+    @discardableResult
+    private func add(data: Data, filename: String, contentType: String, needsCompression: Bool, period: Period, clientId: String?) -> String {
         let id = UUID().uuidString
         try? data.write(to: fileURL(id), options: .atomic)
         var item = UploadItem(id: id, filename: filename, period: period, contentType: contentType, needsCompression: needsCompression, clientId: clientId)
@@ -126,6 +132,7 @@ final class UploadQueue {
         items.insert(item, at: 0)
         save()
         pump()
+        return id
     }
 
     // MARK: Control
@@ -146,6 +153,33 @@ final class UploadQueue {
         try? FileManager.default.removeItem(at: fileURL(id))
         running.remove(id)
         save()
+    }
+
+    /// State of an upload for the camera review screen; `.done` once it left the list.
+    func state(of id: String) -> UploadItem.State? {
+        if let item = items.first(where: { $0.id == id }) { return item.state }
+        return finished[id] != nil ? .done : nil
+    }
+
+    /// Takes back an upload started from the camera (shot edited or deleted):
+    /// stops the transfer and deletes the receipt if the server already made one.
+    func withdraw(_ id: String) {
+        let item = items.first { $0.id == id }
+        let receiptId = item?.receiptId ?? finished[id]?.receiptId
+        let companyId = item?.companyId ?? finished[id]?.companyId
+        let clientId = item?.clientId
+        finished[id] = nil
+        if item != nil { cancel(id) }
+        guard let receiptId else { return }
+        Task {
+            try? await APIClient.$pinnedCompanyId.withValue(companyId) {
+                try await API.deleteReceipt(receiptId)
+            }
+            if clientId == nil {
+                ReceiptStore.shared.forget(receiptId)
+                await ReceiptStore.shared.refreshCredits()
+            }
+        }
     }
 
     func retryAllFailed() {
@@ -189,6 +223,14 @@ final class UploadQueue {
             update(id) { $0.state = .uploading; $0.progress = 0.08 }
             let ticket = try await APIClient.$pinnedCompanyId.withValue(item.companyId) {
                 try await API.createUpload(contentType: item.contentType, period: item.period, clientId: item.clientId)
+            }
+            // Withdrawn while the ticket was being created: drop the empty receipt.
+            guard items.contains(where: { $0.id == id }) else {
+                running.remove(id)
+                _ = try? await APIClient.$pinnedCompanyId.withValue(item.companyId) {
+                    try await API.deleteReceipt(ticket.receiptId)
+                }
+                return
             }
             update(id) {
                 $0.receiptId = ticket.receiptId
@@ -235,6 +277,9 @@ final class UploadQueue {
             let receipt = try await APIClient.$pinnedCompanyId.withValue(item.companyId) {
                 try await API.completeUpload(receiptId: receiptId, size: size)
             }
+            // Withdrawn while completing: withdraw() already deletes the receipt.
+            guard items.contains(where: { $0.id == id }) else { return }
+            finished[id] = (receipt.id, item.companyId)
             if let data = try? Data(contentsOf: fileURL(id)) {
                 await ReceiptImageLoader.shared.store(data, for: receipt.id, pdf: receipt.isPDF)
             }
