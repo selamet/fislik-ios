@@ -54,7 +54,13 @@ Gizlilik Politikası: https://fislik.selamet.dev/gizlilik
 ## Keywords (100, comma-separated)
 fiş,fatura,kdv,muhasebe,muhasebeci,mali müşavir,gider,e-fatura,e-arşiv,tarayıcı,vergi,makbuz
 
-## What's New (1.4)
+## What's New (1.5)
+• Çektiğin fişleri gör: kamerada soldaki küçük resme dokun, bu çekimdeki tüm fişleri tam ekran incele.
+• Kırp ve düzelt: otomatik kırpma yanlış olduysa fişin köşelerini sürükleyerek yeniden kırp, gerekirse döndür.
+• Yanlış çekimi sil: sildiğin fiş listenden de kaldırılır.
+• Yeni sürüm çıktığında uygulama içinde haber veriyoruz; tek dokunuşla App Store'dan güncelle.
+
+## What's New (1.4) — pulled from review, shipped as 1.5
 • Çektiğin fişleri gör: kamerada soldaki küçük resme dokun, bu çekimdeki tüm fişleri tam ekran incele.
 • Kırp ve düzelt: otomatik kırpma yanlış olduysa fişin köşelerini sürükleyerek yeniden kırp, gerekirse döndür.
 • Yanlış çekimi sil: sildiğin fiş listenden de kaldırılır.
