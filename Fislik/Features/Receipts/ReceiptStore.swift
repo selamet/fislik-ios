@@ -148,6 +148,9 @@ final class ReceiptStore {
         schedulePolling()
     }
 
+    /// Drops a receipt deleted elsewhere (e.g. a withdrawn camera upload).
+    func forget(_ id: String) { remove(id) }
+
     private func remove(_ id: String) {
         for (p, var s) in months {
             s.receipts.removeAll { $0.id == id }

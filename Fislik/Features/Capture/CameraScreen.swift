@@ -10,8 +10,9 @@ struct CameraScreen: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage("autoUploadAfterCapture") private var autoUpload = true
     @State private var camera = CameraController()
-    @State private var shots: [UIImage] = []
-    @State private var pending: UIImage?
+    @State private var shots: [CapturedShot] = []
+    @State private var pending: CapturedShot?
+    @State private var reviewing = false
     @State private var month: Period = .current
     @State private var flash = false
 
@@ -33,31 +34,52 @@ struct CameraScreen: View {
         .statusBarHidden(false)
         .task {
             month = period ?? router?.period ?? .current
-            camera.onCapture = { image in
+            camera.onCapture = { shot in
                 withAnimation(.easeOut(duration: 0.15)) { flash = true }
                 withAnimation(.easeIn(duration: 0.25).delay(0.1)) { flash = false }
                 if autoUpload {
-                    accept(image)
+                    accept(shot)
                 } else {
-                    pending = image
+                    pending = shot
                 }
             }
             await camera.start()
         }
         .onDisappear { camera.stop() }
-        .sheet(item: Binding(get: { pending.map(IdentifiedImage.init) }, set: { if $0 == nil { pending = nil } })) { item in
-            CapturePreview(image: item.image) {
-                accept(item.image)
+        .onChange(of: reviewing) { _, open in
+            // No auto-capture while the user is looking at their shots.
+            camera.autoCapture = !open
+        }
+        .onChange(of: pending == nil) { _, closed in camera.autoCapture = closed }
+        .sheet(item: $pending) { shot in
+            CapturePreview(shot: shot) { final in
+                accept(final)
                 pending = nil
             } onRetake: {
                 pending = nil
             }
         }
+        .fullScreenCover(isPresented: $reviewing) {
+            ShotReviewScreen(shots: $shots, startId: shots.last?.id) { edited in
+                reupload(edited)
+            } onDelete: { shot in
+                if let id = shot.uploadId { UploadQueue.shared.withdraw(id) }
+            }
+        }
     }
 
-    private func accept(_ image: UIImage) {
-        shots.append(image)
-        UploadQueue.shared.enqueue(image: image, period: month, clientId: clientId)
+    private func accept(_ shot: CapturedShot) {
+        var shot = shot
+        shot.uploadId = UploadQueue.shared.enqueue(image: shot.image, period: month, clientId: clientId)
+        shots.append(shot)
+    }
+
+    /// Replaces the uploads of edited shots with their new image.
+    private func reupload(_ ids: Set<UUID>) {
+        for i in shots.indices where ids.contains(shots[i].id) {
+            if let old = shots[i].uploadId { UploadQueue.shared.withdraw(old) }
+            shots[i].uploadId = UploadQueue.shared.enqueue(image: shots[i].image, period: month, clientId: clientId)
+        }
     }
 
     private var topBar: some View {
@@ -135,7 +157,7 @@ struct CameraScreen: View {
             ZStack(alignment: .topTrailing) {
                 Group {
                     if let last = shots.last {
-                        Image(uiImage: last).resizable().scaledToFill()
+                        Image(uiImage: last.image).resizable().scaledToFill()
                     } else {
                         Color(hex: 0xF7F7F2).opacity(0.15)
                     }
@@ -155,6 +177,11 @@ struct CameraScreen: View {
                 }
             }
             .opacity(shots.isEmpty ? 0.6 : 1)
+            .contentShape(Rectangle())
+            .onTapGesture { if !shots.isEmpty { reviewing = true } }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(shots.isEmpty ? "Henüz çekim yok" : "Çekimleri gör, \(shots.count) fiş")
+            .accessibilityAddTraits(shots.isEmpty ? [] : .isButton)
             Spacer()
             Button { camera.capture() } label: {
                 Circle()
@@ -189,27 +216,43 @@ struct CameraScreen: View {
     }
 }
 
-private struct IdentifiedImage: Identifiable {
-    let id = UUID()
-    let image: UIImage
-}
-
 /// Shown after a capture when "Çekimden sonra otomatik yükle" is off.
 private struct CapturePreview: View {
-    let image: UIImage
-    let onUse: () -> Void
+    @State var shot: CapturedShot
+    let onUse: (CapturedShot) -> Void
     let onRetake: () -> Void
+    @State private var cropping = false
 
     var body: some View {
         VStack(spacing: 16) {
-            Image(uiImage: image).resizable().scaledToFit().clipShape(RoundedRectangle(cornerRadius: 12))
+            Image(uiImage: shot.image).resizable().scaledToFit().clipShape(RoundedRectangle(cornerRadius: 12))
+                .frame(maxHeight: .infinity)
+            HStack(spacing: 10) {
+                Button { cropping = true } label: {
+                    Label { Text("Kırp") } icon: { Icon(.crop, size: 16) }
+                }
+                .buttonStyle(.fSecondary)
+                Button {
+                    shot.quarterTurns += 1
+                    shot.rerender()
+                } label: {
+                    Label { Text("Döndür") } icon: { Icon(.rotateCw, size: 16) }
+                }
+                .buttonStyle(.fSecondary)
+            }
             HStack(spacing: 10) {
                 Button("Tekrar çek", action: onRetake).buttonStyle(.fSecondary)
-                Button("Yükle", action: onUse).buttonStyle(.fPrimary)
+                Button("Yükle") { onUse(shot) }.buttonStyle(.fPrimary)
             }
         }
         .padding(20)
         .presentationDetents([.large])
+        .fullScreenCover(isPresented: $cropping) {
+            QuadCropEditor(image: shot.original, corners: shot.corners ?? CapturedShot.fullFrame, detected: shot.detected) { corners in
+                shot.corners = corners
+                shot.rerender()
+            }
+        }
     }
 }
 
