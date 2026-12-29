@@ -42,7 +42,7 @@ final class AuthModel {
     func login(app: AppModel, email: String, password: String) async {
         await run({
             let auth = try await API.login(email: email.trimmingCharacters(in: .whitespaces), password: password)
-            await app.signedIn(auth, inviteInProgress: pendingInvite != nil)
+            await app.signedIn(auth)
             await acceptPendingInvite(app: app)
         }, map: { e in
             switch e.status {
@@ -94,7 +94,7 @@ final class AuthModel {
         switch result.status {
         case .loggedIn:
             guard let user = result.user else { throw SocialAuthError.failed }
-            await app.signedIn(user, inviteInProgress: pendingInvite != nil)
+            await app.signedIn(user)
             await acceptPendingInvite(app: app)
         case .needsRole:
             guard let token = result.registrationToken else { throw SocialAuthError.failed }
@@ -172,7 +172,13 @@ struct AuthFlowView: View {
                 }
         }
         .environment(model)
-        .onAppear(perform: consumeLink)
+        .onAppear {
+            if app.opensRegister {
+                app.opensRegister = false
+                model.path = [.register]
+            }
+            consumeLink()
+        }
         .onChange(of: app.pendingLink) { consumeLink() }
         .onChange(of: model.path) { model.syncInviteWithPath() }
     }

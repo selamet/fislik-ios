@@ -13,6 +13,8 @@ enum DemoMode {
     static var isOn: Bool { role != nil }
     /// `-demo-unverified`: the account starts with an unverified e-mail.
     static var verified = !ProcessInfo.processInfo.arguments.contains("-demo-unverified")
+    /// `-demo-no-accountant`: a company that has not invited anyone yet.
+    static let withoutAccountant = ProcessInfo.processInfo.arguments.contains("-demo-no-accountant")
     static let token = "demo-token"
 
     static func install() {
@@ -410,7 +412,7 @@ final class DemoData: @unchecked Sendable {
                        "custom_limit": false, "can_manage": role != .accountant,
                        "member_count": 4, "member_limit": 1])
         case ("GET", "/grants"):
-            return ok(role == .accountant ? [] : grants)
+            return ok(role == .accountant || DemoMode.withoutAccountant ? [] : grants)
         case ("GET", "/company"), ("GET", "/clients/c1/company"):
             return ok(["full_name": "Ayşe Yıldırım", "trade_name": "Yıldırım Ticaret Ltd. Şti.", "tax_office": "Kadıköy", "tax_number": "1234567890",
                        "national_id": NSNull(), "business_address": "Caferağa Mah. Moda Cad. No:12 Kadıköy/İstanbul", "tax_type": "Gelir Vergisi",

@@ -29,6 +29,10 @@ struct ClientTabView: View {
     var body: some View {
         @Bindable var router = router
         VStack(spacing: 0) {
+            if activePathEmpty && EmailVerifyBanner.isNeeded(app.user) {
+                EmailVerifyBanner()
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
             ZStack {
                 tab(.receipts) {
                     if companies.hasNoCompany {
@@ -72,6 +76,7 @@ struct ClientTabView: View {
             }
         }
         .animation(.easeOut(duration: 0.2), value: activePathEmpty)
+        .animation(.easeOut(duration: 0.25), value: app.user?.needsEmailVerification)
         .ignoresSafeArea(.keyboard)
         .sheet(item: Binding(get: { router.sheet == .camera ? nil : router.sheet }, set: { router.sheet = $0 })) { sheet in
             switch sheet {

@@ -57,7 +57,9 @@ struct HomeView: View {
     @State private var store = ReceiptStore.shared
     @State private var companies = CompanyStore.shared
     @State private var filter: ReceiptFilter = .all
+    @State private var pickingPhotos = false
     @AppStorage("homeLayout") private var listLayout = false
+    @AppStorage("accountantStepDismissed") private var accountantStepDismissed = false
 
     private var period: Period { router.period }
     private var isOffline: Bool { store.offline || !Connectivity.shared.isOnline }
@@ -99,7 +101,7 @@ struct HomeView: View {
                     EmptyMonthView(period: period, previous: store.state(period.previous)) {
                         router.sheet = .camera
                     } onGallery: {
-                        router.sheet = .addReceipt
+                        pickingPhotos = true
                     } onPrevious: {
                         change(period.previous)
                     }
@@ -120,6 +122,7 @@ struct HomeView: View {
                     .padding(.bottom, 16)
             }
         }
+        .receiptPhotosPicker(isPresented: $pickingPhotos, period: period)
         .toolbar(.hidden, for: .navigationBar)
         .overlay(alignment: .top) {
             if let notice = uploads.notice {
@@ -134,7 +137,7 @@ struct HomeView: View {
             await store.load(period)
             if store.credits == nil { await store.refreshCredits() }
             if BillingStore.shared.billing == nil { await BillingStore.shared.refresh() }
-            if store.grants.isEmpty { await store.refreshGrants() }
+            if !store.grantsLoaded { await store.refreshGrants() }
             await store.load(period.previous)
         }
         .gesture(DragGesture(minimumDistance: 30).onEnded { value in
@@ -334,6 +337,9 @@ struct HomeView: View {
                 EmptyView()
             }
         }
+        if store.needsAccountant && !isUploader && !accountantStepDismissed {
+            AccountantStepCard { router.sheet = .inviteAccountant } onDismiss: { withAnimation { accountantStepDismissed = true } }
+        }
         if let sent = month.submission?.lastSentAt {
             let processed = month.receipts.filter(\.processed).count
             let name = store.activeAccountant?.displayName
@@ -394,6 +400,42 @@ struct OwnMonthExportSheet: View {
         let receipts = ReceiptStore.shared.state(period).receipts
         ExportSheet(clientName: company?.name ?? "Fişlik", clientId: nil, period: period, all: receipts, filtered: receipts,
                     canShareLink: company?.role != .uploader)
+    }
+}
+
+/// Shown after the first reading while there is no accountant to send to.
+struct AccountantStepCard: View {
+    let onInvite: () -> Void
+    let onDismiss: () -> Void
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            FIconTile(icon: .userPlus, size: 40, iconSize: 18)
+            VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Sıradaki adım: muhasebecini ekle").fFont(14, .heavy)
+                    Text("Fişlerini aynı anda görür, ay sonunda tek dokunuşla gönderirsin.")
+                        .fFont(12.5, .medium).foregroundStyle(FColor.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Button(action: onInvite) { Text("Muhasebecini davet et") }
+                    .buttonStyle(.f(.primary, height: 44, fontSize: 13.5, hPadding: 16))
+                    .fixedSize()
+            }
+            Spacer(minLength: 0)
+            Button(action: onDismiss) {
+                Icon(.x, size: 15).foregroundStyle(FColor.muted)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Kapat")
+            .padding([.top, .trailing], -12)
+        }
+        .foregroundStyle(FColor.ink)
+        .padding(14)
+        .fCard(radius: 16)
+        .accessibilityIdentifier("accountant-step")
     }
 }
 

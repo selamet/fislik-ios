@@ -19,7 +19,7 @@ struct OnboardingView: View {
                     Text("Fişlik").fFont(19, .bold, tracking: -1)
                 }
                 Spacer()
-                Button("Atla") { app.finishOnboarding() }
+                Button("Atla") { app.finishOnboarding(register: true) }
                     .fFont(14, .bold)
                     .foregroundStyle(FColor.brand)
             }
@@ -54,13 +54,13 @@ struct OnboardingView: View {
                 .padding(.top, 10)
                 .fixedSize(horizontal: false, vertical: true)
 
-            Button("Başla") { app.finishOnboarding() }
+            Button("Başla") { app.finishOnboarding(register: true) }
             .buttonStyle(.f(.primary, height: 52, fontSize: 16, radius: 16))
             .padding(.top, 24)
 
             HStack(spacing: 4) {
                 Text("Zaten hesabın var mı?").foregroundStyle(FColor.muted)
-                Button("Giriş yap") { app.finishOnboarding() }.foregroundStyle(FColor.brand).fontWeight(.bold)
+                Button("Giriş yap") { app.finishOnboarding(register: false) }.foregroundStyle(FColor.brand).fontWeight(.bold)
             }
             .fFont(13, .semibold)
             .frame(maxWidth: .infinity)

@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Shown once after an invite put the user in a company or grant: where they
-/// landed and what to do first (instead of the new-user company setup).
+/// landed and what to do first.
 struct WelcomeView: View {
     let joined: JoinedViaInvite
     /// Called with true when the user picked "take the first photo".

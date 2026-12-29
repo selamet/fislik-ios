@@ -8,6 +8,8 @@ struct SubmitMonthSheet: View {
     @State private var sending = false
     @State private var error: String?
     @State private var sent = false
+    /// The company has no tax profile yet; new accounts start without one.
+    @State private var missingProfile = false
 
     private var period: Period { router.period }
 
@@ -70,6 +72,12 @@ struct SubmitMonthSheet: View {
                              text: Text("\(wrong.count) fiş farklı aya ait olabilir — ") + Text(first.merchant).fontWeight(.heavy),
                              action: ("Taşı", { Task { try? await store.move(first, to: target) } }))
                 }
+                if missingProfile {
+                    RowDivider()
+                    checkRow(icon: .building, color: FColor.warning,
+                             text: Text("Firma bilgilerin eksik; muhasebecin ihtiyaç duyabilir"),
+                             action: ("Ekle", { dismiss(); router.receiptsPath.append(.company) }))
+                }
                 if let last = lastSubmission {
                     RowDivider()
                     checkRow(icon: .clock, color: FColor.muted, text: Text("Son gönderim: \(last.0.title) · \(TR.dayMonth(last.1)), \(TR.time(last.1))"), muted: true)
@@ -109,6 +117,7 @@ struct SubmitMonthSheet: View {
         .task {
             await store.load(period, force: true)
             await store.refreshGrants()
+            missingProfile = (try? await API.company()) == .some(nil)
             await store.load(period.previous)
         }
     }
