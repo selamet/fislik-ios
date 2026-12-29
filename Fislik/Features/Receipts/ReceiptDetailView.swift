@@ -14,6 +14,7 @@ struct ReceiptDetailView: View {
     @State private var editing = false
     @State private var fullscreen = false
     @State private var reporting = false
+    @State private var replying: ReceiptIssue?
     @State private var rotation: Double = 0
     @State private var shareItem: ShareFile?
 
@@ -57,7 +58,9 @@ struct ReceiptDetailView: View {
                         header(receipt, list: list, index: index)
                         titleBlock(receipt)
                         if let issue = receipt.openIssue {
-                            IssueCard(issue: issue, isAccountant: store.isAccountantMode, onRetake: retake, onFix: { editing = true }, onResolve: { run { try await store.resolveIssue(receipt) } })
+                            IssueCard(issue: issue, isAccountant: store.isAccountantMode, onRetake: retake, onFix: { editing = true }, onReply: { replying = issue }, onResolve: { run { try await store.resolveIssue(receipt) } })
+                        } else if let answer = receipt.lastAnswer {
+                            IssueAnswerCard(answer: answer, isAccountant: store.isAccountantMode)
                         }
                         if let target = receipt.wrongMonthTarget, canEdit, let date = receipt.extraction?.receiptDate {
                             HStack(spacing: 8) {
@@ -97,6 +100,7 @@ struct ReceiptDetailView: View {
         .sheet(isPresented: $reporting) {
             ReportIssueSheet(receipt: receipt, store: store)
         }
+        .sheet(item: $replying) { ReplyIssueSheet(receipt: receipt, issue: $0, store: store) }
         .fullScreenCover(isPresented: $fullscreen) {
             ReceiptViewer(receipts: list.filter { !$0.isPDF || $0.id == receipt.id }, startId: receipt.id, initialRotation: rotation) { newId in
                 currentId = newId
@@ -411,6 +415,7 @@ private struct IssueCard: View {
     let isAccountant: Bool
     let onRetake: () -> Void
     let onFix: () -> Void
+    let onReply: () -> Void
     let onResolve: () -> Void
 
     var body: some View {
@@ -424,6 +429,7 @@ private struct IssueCard: View {
             Text(issue.message).fFont(13, .semibold).lineSpacing(2)
             if !isAccountant {
                 FlowLayout(spacing: 8) {
+                    FMiniButton(title: "Yanıtla", icon: .send, height: 32, action: onReply)
                     FMiniButton(title: "Yeniden çek", icon: .camera, height: 32, action: onRetake)
                     FMiniButton(title: issue.message.localizedCaseInsensitiveContains("vkn") ? "VKN'yi düzelt" : "Bilgileri düzelt", icon: .pencil, height: 32, action: onFix)
                     FMiniButton(title: "Çözüldü", icon: .check, color: FColor.success, height: 32, action: onResolve)
@@ -436,6 +442,25 @@ private struct IssueCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(FColor.warning.opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(FColor.warning.opacity(0.35)))
+    }
+}
+
+/// The last question that was answered in writing, kept for both sides.
+private struct IssueAnswerCard: View {
+    let answer: IssueAnswer
+    let isAccountant: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(answer.question).fFont(12, .semibold).foregroundStyle(FColor.muted)
+            Text("\(isAccountant ? "Yanıt" : "Yanıtın"): \(answer.reply)").fFont(13, .semibold).lineSpacing(2)
+            Text(TR.shortDay(answer.resolvedAt)).fFont(11, .semibold).foregroundStyle(FColor.muted)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(FColor.ink.opacity(0.04), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .accessibilityElement(children: .combine)
     }
 }
 

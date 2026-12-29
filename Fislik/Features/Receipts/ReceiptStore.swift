@@ -202,10 +202,13 @@ final class ReceiptStore {
         schedulePolling()
     }
 
-    func resolveIssue(_ receipt: Receipt) async throws {
+    func resolveIssue(_ receipt: Receipt, reply: String? = nil) async throws {
         guard let issue = receipt.openIssue else { return }
-        try await API.resolveIssue(issue.id)
-        update(receipt.id) { $0.openIssue = nil }
+        try await API.resolveIssue(issue.id, reply: reply)
+        update(receipt.id) {
+            $0.openIssue = nil
+            if let reply { $0.lastAnswer = IssueAnswer(question: issue.message, reply: reply, resolvedAt: Date()) }
+        }
     }
 
     func submit(_ period: Period) async throws {

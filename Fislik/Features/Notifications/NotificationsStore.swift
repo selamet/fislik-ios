@@ -119,7 +119,11 @@ struct NotificationContent {
         case "issue_resolved":
             icon = .circleCheck
             tone = .success
-            text = "Mükellefin bir fişteki soruyu yanıtladı\(period.map { " · \($0.title)" } ?? "")"
+            if let reply = p["reply"]?.string, !reply.isEmpty {
+                text = "Mükellefin sorunu yanıtladı: “\(reply)”"
+            } else {
+                text = "Mükellefin bir fişteki soruyu yanıtladı\(period.map { " · \($0.title)" } ?? "")"
+            }
         case "receipts_processed":
             icon = .circleCheck
             tone = .success
