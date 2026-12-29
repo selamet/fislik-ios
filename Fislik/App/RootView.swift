@@ -85,6 +85,14 @@ struct MainView: View {
             await registerForPush()
             await updates.check()
         }
+        .task {
+            // The switches may have been changed on another device.
+            if let remote = try? await API.preferences() { NotificationPrefs.current = remote }
+            LocalNotifier.syncReminders(for: app.user)
+        }
+        // Sent, reopened by a new receipt, or a new company became active.
+        .onChange(of: ReceiptStore.shared.state(.current).submission) { LocalNotifier.syncReminders(for: app.user) }
+        .onChange(of: CompanyStore.shared.activeId) { LocalNotifier.syncReminders(for: app.user) }
         // Clients are asked once they have seen a receipt read, so the prompt
         // comes with a reason; accountants work from notifications right away.
         .onChange(of: app.isAccountant || receipts.hasReadReceipt, initial: true) { _, ready in
@@ -95,6 +103,7 @@ struct MainView: View {
             case .active:
                 NotificationsStore.shared.startPolling()
                 UploadQueue.shared.pump()
+                LocalNotifier.syncReminders(for: app.user)
                 Task { await updates.check() }
             case .background:
                 NotificationsStore.shared.stopPolling()
