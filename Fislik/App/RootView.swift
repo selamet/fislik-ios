@@ -53,10 +53,6 @@ struct MainView: View {
                 UpdateBanner(checker: updates)
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
-            if app.user?.needsEmailVerification == true && app.user?.impersonated != true {
-                EmailVerifyBanner()
-                    .transition(.move(edge: .top).combined(with: .opacity))
-            }
             Group {
                 if app.isAccountant {
                     AccountantTabView()
@@ -65,7 +61,6 @@ struct MainView: View {
                 }
             }
         }
-        .animation(.easeOut(duration: 0.25), value: app.user?.needsEmailVerification)
         .animation(.easeOut(duration: 0.25), value: updates.showBanner)
         .sheet(isPresented: Bindable(updates).showSheet) {
             UpdateSheet(checker: updates)
@@ -87,7 +82,7 @@ struct MainView: View {
                 app.pendingLink = AppModel.link(forNotification: type, payload: payload)
                 Task { await NotificationsStore.shared.refresh() }
             }
-            await askForPushOnce()
+            await registerForPush()
             await updates.check()
         }
         .task {
@@ -98,6 +93,11 @@ struct MainView: View {
         // Sent, reopened by a new receipt, or a new company became active.
         .onChange(of: ReceiptStore.shared.state(.current).submission) { LocalNotifier.syncReminders(for: app.user) }
         .onChange(of: CompanyStore.shared.activeId) { LocalNotifier.syncReminders(for: app.user) }
+        // Clients are asked once they have seen a receipt read, so the prompt
+        // comes with a reason; accountants work from notifications right away.
+        .onChange(of: app.isAccountant || receipts.hasReadReceipt, initial: true) { _, ready in
+            if ready { Task { await askForPushOnce() } }
+        }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
             case .active:
@@ -114,19 +114,21 @@ struct MainView: View {
 
     @Environment(\.scenePhase) private var scenePhase
     @State private var updates = UpdateChecker.shared
+    @State private var receipts = ReceiptStore.shared
     @AppStorage("pushAsked") private var pushAsked = false
 
-    /// Ask for notification permission once after the first sign-in; afterwards just re-register.
+    private func registerForPush() async {
+        if await PushManager.shared.authorizationStatus() == .authorized {
+            UIApplication.shared.registerForRemoteNotifications()
+        }
+    }
+
+    /// iOS shows the permission prompt only once per install.
     private func askForPushOnce() async {
         #if DEBUG
         if DemoMode.isOn { return }
         #endif
-        if pushAsked {
-            if await PushManager.shared.authorizationStatus() == .authorized {
-                UIApplication.shared.registerForRemoteNotifications()
-            }
-            return
-        }
+        guard !pushAsked else { return }
         pushAsked = true
         _ = await PushManager.shared.requestAuthorization()
     }

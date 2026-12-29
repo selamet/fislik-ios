@@ -37,6 +37,10 @@ struct AccountantTabView: View {
     var body: some View {
         @Bindable var router = router
         VStack(spacing: 0) {
+            if pathEmpty && EmailVerifyBanner.isNeeded(app.user) {
+                EmailVerifyBanner()
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
             ZStack {
                 tab(.clients) {
                     NavigationStack(path: $router.clientsPath) {
@@ -78,6 +82,7 @@ struct AccountantTabView: View {
             }
         }
         .animation(.easeOut(duration: 0.2), value: pathEmpty)
+        .animation(.easeOut(duration: 0.25), value: app.user?.needsEmailVerification)
         .ignoresSafeArea(.keyboard)
         .sheet(item: $router.inviteLink, onDismiss: {
             app.presentQueuedWelcome()
