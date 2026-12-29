@@ -77,6 +77,7 @@ struct ClientTabView: View {
             switch sheet {
             case .addReceipt: AddReceiptSheet()
             case .submit: SubmitMonthSheet()
+            case .export: OwnMonthExportSheet(period: router.period)
             case .inviteAccountant: InviteAccountantSheet()
             case .companySwitcher: CompanySwitcherSheet()
             case .inviteMember: InviteMemberSheet()

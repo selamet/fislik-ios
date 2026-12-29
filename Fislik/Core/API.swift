@@ -303,6 +303,27 @@ enum API {
         try await client.download("/clients/\(clientId)/receipts.zip", query: ["period": period.raw], filename: filename)
     }
 
+    /// ZIP of the active company's own month.
+    static func downloadArchive(_ period: Period, filename: String) async throws -> URL {
+        try await client.download("/receipts/archive.zip", query: ["period": period.raw], filename: filename)
+    }
+
+    // MARK: Share links
+
+    static func monthShares() async throws -> [MonthShare] {
+        try await client.request(.get, "/receipts/shares")
+    }
+
+    private struct MonthShareBody: Encodable { let period: String; let days: Int }
+
+    static func createMonthShare(_ period: Period, days: Int) async throws -> MonthShare {
+        try await client.request(.post, "/receipts/shares", body: MonthShareBody(period: period.raw, days: days))
+    }
+
+    static func closeMonthShare(_ id: String) async throws {
+        try await client.send(.delete, "/receipts/shares/\(id)")
+    }
+
     static func lockPeriod(clientId: String, _ period: Period) async throws -> PeriodLock {
         try await client.request(.post, "/clients/\(clientId)/periods/\(period.raw)/lock")
     }
