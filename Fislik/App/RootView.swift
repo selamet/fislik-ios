@@ -90,11 +90,20 @@ struct MainView: View {
             await askForPushOnce()
             await updates.check()
         }
+        .task {
+            // The switches may have been changed on another device.
+            if let remote = try? await API.preferences() { NotificationPrefs.current = remote }
+            LocalNotifier.syncReminders(for: app.user)
+        }
+        // Sent, reopened by a new receipt, or a new company became active.
+        .onChange(of: ReceiptStore.shared.state(.current).submission) { LocalNotifier.syncReminders(for: app.user) }
+        .onChange(of: CompanyStore.shared.activeId) { LocalNotifier.syncReminders(for: app.user) }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
             case .active:
                 NotificationsStore.shared.startPolling()
                 UploadQueue.shared.pump()
+                LocalNotifier.syncReminders(for: app.user)
                 Task { await updates.check() }
             case .background:
                 NotificationsStore.shared.stopPolling()

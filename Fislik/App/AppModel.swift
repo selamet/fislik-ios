@@ -200,6 +200,7 @@ final class AppModel {
         UploadQueue.shared.clearAll()
         Task { await ReceiptImageLoader.shared.clear() }
         PushManager.shared.setBadge(0)
+        LocalNotifier.cancelReminders()
         WidgetData.clear()
         phase = .auth
     }
@@ -212,7 +213,9 @@ final class AppModel {
             return payload["receipt_id"].map { .receipt(id: $0, period: period) }
         case "receipts_processed", "period_locked":
             return period.map { .month($0) }
-        case "uploads_finished":
+        case "month_end_reminder":
+            return .month(period ?? .current)
+        case "uploads_finished", "weekly_digest":
             return .month(.current)
         case "member_invite":
             return payload["membership_id"].map { .memberInviteId($0) } ?? .notifications

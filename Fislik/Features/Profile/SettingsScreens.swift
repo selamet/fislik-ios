@@ -193,11 +193,14 @@ struct NotificationPrefsView: View {
                         }
                         .accessibilityIdentifier("pref-monthly-report")
                     }
-                    section("HATIRLATMALAR")
-                    FGroupedCard {
-                        toggle("Ay sonu gönderim hatırlatması", subtitle: "Ayın son 3 günü, 18:00", $prefs.monthEndReminder)
-                        RowDivider()
-                        toggle("Haftalık özet", subtitle: "Pazartesi 09:00 · bu hafta kaç fiş, toplam", $prefs.weeklyDigest)
+                    // The reminders are about sending the month, which uploaders and accountants don't do.
+                    if !app.isAccountant && companies.active?.role != .uploader {
+                        section("HATIRLATMALAR")
+                        FGroupedCard {
+                            toggle("Ay sonu gönderim hatırlatması", subtitle: "Ayın son 3 günü, 18:00", $prefs.monthEndReminder)
+                            RowDivider()
+                            toggle("Haftalık hatırlatma", subtitle: "Pazartesi 09:00 · yüklemediğin fişler için", $prefs.weeklyDigest)
+                        }
                     }
                     section("GÖRÜNÜM")
                     FGroupedCard {
@@ -226,7 +229,7 @@ struct NotificationPrefsView: View {
         }
         .onChange(of: prefs) { _, new in
             NotificationPrefs.current = new
-            LocalNotifier.scheduleReminders(monthEnd: new.monthEndReminder, weekly: new.weeklyDigest)
+            LocalNotifier.syncReminders(for: app.user)
             // Values just loaded from the server don't need to be written back.
             if syncing { syncing = false; return }
             Task { try? await API.savePreferences(new) }
