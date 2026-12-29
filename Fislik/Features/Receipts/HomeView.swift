@@ -281,9 +281,13 @@ struct HomeView: View {
             }
             TotalsCard(summary: month.summary)
         }
-        ReportsRow { router.receiptsPath.append(.reports) }
-        if !receipts.isEmpty {
-            ExportRow(canShareLink: !isUploader) { router.sheet = .export }
+        HStack(spacing: 8) {
+            HomeShortcut(title: "Rapor", icon: .chartColumn, label: "Harcama raporu") { router.receiptsPath.append(.reports) }
+                .accessibilityIdentifier("reports-row")
+            if !receipts.isEmpty {
+                HomeShortcut(title: "Dışa aktar", icon: .share, label: isUploader ? "Dışa aktar" : "Dışa aktar ve paylaş") { router.sheet = .export }
+                    .accessibilityIdentifier("export-row")
+            }
         }
 
         filterBar(receipts: receipts)
@@ -396,29 +400,26 @@ private struct UndoDeleteToast: ViewModifier {
     }
 }
 
-/// Entry to the export sheet.
-struct ExportRow: View {
-    let canShareLink: Bool
+/// Half-width way from the month to another view of it.
+struct HomeShortcut: View {
+    let title: String
+    let icon: FIcon
+    /// The full name, for VoiceOver.
+    let label: String
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 10) {
-                FIconTile(icon: .share, size: 32, iconSize: 15)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(canShareLink ? "Dışa aktar ve paylaş" : "Dışa aktar").fFont(13.5, .heavy)
-                    Text(canShareLink ? "Excel, PDF, ZIP ya da bağlantı" : "Excel, PDF ya da ZIP").fFont(11.5, .semibold).foregroundStyle(FColor.muted)
-                }
-                Spacer(minLength: 0)
-                Icon(.chevronRight, size: 16).foregroundStyle(FColor.ink.opacity(0.3))
+            HStack(spacing: 8) {
+                Icon(icon, size: 16).foregroundStyle(FColor.brand)
+                Text(title).fFont(13.5, .heavy).lineLimit(1)
             }
             .foregroundStyle(FColor.ink)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, minHeight: 44)
             .fCard(radius: 14)
         }
         .buttonStyle(.plain)
-        .accessibilityIdentifier("export-row")
+        .accessibilityLabel(label)
     }
 }
 
