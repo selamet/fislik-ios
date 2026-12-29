@@ -114,6 +114,8 @@ struct CardBadge: View {
         .background(Color.white.opacity(0.95), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(color.opacity(0.3)))
         .shadow(color: Color(hex: 0x0C1A18).opacity(0.14), radius: 3, y: 2)
+        // White in both themes, so the text needs the light theme's colour.
+        .environment(\.colorScheme, .light)
     }
 }
 
