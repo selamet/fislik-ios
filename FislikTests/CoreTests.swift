@@ -98,6 +98,19 @@ final class DeepLinkTests: XCTestCase {
     }
 }
 
+final class IssueAnswerTests: XCTestCase {
+    func testReceiptsWithAndWithoutAnAnswerDecode() throws {
+        func decode(_ extra: String) throws -> Receipt {
+            try APIClient.decoder.decode(Receipt.self, from: Data("""
+            {"id": "r1", "period": "2026-12", "created_at": "2026-12-20T10:00:00Z", "content_type": "image/jpeg", "processed": false, "open_issue": null\(extra)}
+            """.utf8))
+        }
+        XCTAssertNil(try decode("").lastAnswer)
+        let answer = try decode(", \"last_answer\": {\"question\": \"Kişisel mi?\", \"reply\": \"Hayır\", \"resolved_at\": \"2026-12-21T10:00:00Z\"}").lastAnswer
+        XCTAssertEqual(answer?.reply, "Hayır")
+    }
+}
+
 final class QueryTests: XCTestCase {
     private func receipt(_ merchant: String, total: String, processed: Bool = false, category: ExpenseCategory = .market) -> Receipt {
         Receipt(id: UUID().uuidString, period: "2026-10", createdAt: Date(), imageUrl: nil, contentType: "image/jpeg", processed: processed, openIssue: nil,

@@ -124,6 +124,13 @@ struct ReceiptIssue: Codable, Equatable, Identifiable {
     let createdAt: Date
 }
 
+/// The latest question the company answered in writing.
+struct IssueAnswer: Codable, Equatable {
+    let question: String
+    let reply: String
+    let resolvedAt: Date
+}
+
 struct Receipt: Codable, Equatable, Identifiable {
     let id: String
     var period: String
@@ -132,6 +139,7 @@ struct Receipt: Codable, Equatable, Identifiable {
     let contentType: String
     var processed: Bool
     var openIssue: ReceiptIssue?
+    var lastAnswer: IssueAnswer?
     var extraction: Extraction?
     let uploadedBy: String?
     /// Set when one photo held several documents and was split into one

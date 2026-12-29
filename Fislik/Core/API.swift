@@ -87,6 +87,7 @@ enum API {
     struct CompleteBody: Encodable { let sizeBytes: Int? }
     struct PeriodBody: Encodable { let period: String }
     struct MessageBody: Encodable { let message: String }
+    struct ReplyBody: Encodable { let reply: String? }
 
     static func receipts(_ period: Period) async throws -> [Receipt] {
         try await client.request(.get, "/receipts", query: ["period": period.raw])
@@ -242,8 +243,9 @@ enum API {
         try await client.request(.post, "/clients/\(clientId)/receipts/\(receiptId)/issues", body: MessageBody(message: message))
     }
 
-    static func resolveIssue(_ id: String) async throws {
-        try await client.send(.post, "/issues/\(id)/resolve")
+    /// Closes an accountant's question; `reply` is what they get to read, if anything.
+    static func resolveIssue(_ id: String, reply: String?) async throws {
+        try await client.send(.post, "/issues/\(id)/resolve", body: ReplyBody(reply: reply))
     }
 
     // MARK: Grants
