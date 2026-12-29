@@ -178,6 +178,22 @@ struct NotificationContent {
             icon = .x
             tone = .neutral
             text = "\(p["company_name"]?.string ?? "Bir şirketin") ekibinden çıkarıldın"
+        case "plan_opened":
+            icon = .circleCheck
+            tone = .success
+            text = "\(p["name"]?.string ?? "Muhasebecin") şirketin için \(InviteCopy.planName(p["plan"]?.string ?? "")) planı açtı"
+        case "plan_order_approved":
+            icon = .circleCheck
+            tone = .success
+            text = "Havalen onaylandı, aldığın planlar hazır"
+        case "plan_seat_unused":
+            icon = .triangleAlert
+            tone = .warning
+            text = "\(name) davetini kabul etti ama zaten bir planı var. Aldığın \(InviteCopy.planName(p["plan"]?.string ?? "")) planı kullanılmadı"
+        case "plan_expiring":
+            icon = .triangleAlert
+            tone = .warning
+            text = "\(p["company_name"]?.string ?? "Şirketinin") \(InviteCopy.planName(p["plan"]?.string ?? "")) planı yakında bitiyor"
         default:
             icon = .bell
             tone = .neutral

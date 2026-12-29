@@ -15,6 +15,12 @@ struct InviteSummary: View {
                     .accessibilityAddTraits(.isHeader)
             }
             VStack(alignment: .leading, spacing: 8) {
+                if let planLine = InviteCopy.planLine(info) {
+                    Text(planLine)
+                        .fFont(13, .heavy)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
                 ForEach(InviteCopy.benefits(kind: info.kind, role: info.role), id: \.self) { text in
                     HStack(spacing: 10) {
                         Icon(.check, size: 15).foregroundStyle(FColor.brand)
