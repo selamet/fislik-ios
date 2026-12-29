@@ -104,6 +104,13 @@ final class BillingModelTests: XCTestCase {
         XCTAssertFalse(APIError.server(status: 500, detail: nil).isCancellation)
     }
 
+    func testOnlyAnEndingAppStorePlanCanBeKept() {
+        XCTAssertNotNil(billing(pro, subscription: subscription(cancel: true)).appStoreEndDate)
+        XCTAssertNil(billing(pro, subscription: subscription()).appStoreEndDate)
+        XCTAssertNil(billing(pro, subscription: subscription(channel: "iyzico", cancel: true)).appStoreEndDate)
+        XCTAssertNil(billing(pro, subscription: subscription(cancel: true), canManage: false).appStoreEndDate)
+    }
+
     func testTeamSizeLines() {
         XCTAssertEqual(PlanFeatures.team(1), "Tek kullanıcı (yalnızca şirket sahibi)")
         XCTAssertEqual(PlanFeatures.team(3), "3 kişilik ekip")

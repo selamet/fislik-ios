@@ -101,6 +101,12 @@ struct Period: Hashable, Comparable, Identifiable, Codable {
     /// First day of the next month, e.g. "1 Kasım".
     var renewalLabel: String { "1 \(next.monthName)" }
 
+    /// "on the first day of the next month", e.g. "1 Kasım'da", "1 Ocak'ta".
+    var renewalLabelOn: String { "\(renewalLabel)'\(Self.locativeSuffixes[next.month - 1])" }
+
+    /// Turkish locative suffix of each month name, January first.
+    private static let locativeSuffixes = ["ta", "ta", "ta", "da", "ta", "da", "da", "ta", "de", "de", "da", "ta"]
+
     func encode(to encoder: Encoder) throws {
         var c = encoder.singleValueContainer()
         try c.encode(raw)

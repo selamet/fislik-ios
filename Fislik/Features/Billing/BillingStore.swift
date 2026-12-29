@@ -84,6 +84,12 @@ final class BillingStore {
         if let fresh = try? await api.billing() { billing = fresh }
     }
 
+    /// Takes over a count the receipts screens just fetched, so every screen
+    /// shows the same number without another request.
+    func update(usage: Credits) {
+        billing?.usage = usage
+    }
+
     func purchase(_ plan: Plan) async {
         guard !busy, let productId = plan.appStoreProductId else { return }
         purchasing = plan.code

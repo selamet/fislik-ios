@@ -25,6 +25,9 @@ final class FormattingTests: XCTestCase {
         XCTAssertEqual(Period("2026-12")!.next.raw, "2027-01")
         XCTAssertNil(Period("2026-13"))
         XCTAssertEqual(p.renewalLabel, "1 Kasım")
+        XCTAssertEqual(p.renewalLabelOn, "1 Kasım'da")
+        XCTAssertEqual(p.adding(2).renewalLabelOn, "1 Ocak'ta")
+        XCTAssertEqual(p.adding(10).renewalLabelOn, "1 Eylül'de")
     }
 
     func testDates() {
