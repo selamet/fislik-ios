@@ -21,8 +21,11 @@ struct UploadProgressCard: View {
                             .fFont(12.5, .heavy)
                     }
                     Spacer()
-                    Text(Connectivity.shared.isOnline ? "Uygulamayı kapatabilirsin" : "Bağlantı bekleniyor")
-                        .fFont(11.5, .semibold).foregroundStyle(FColor.muted)
+                    // Failed files wait for the user: nothing goes on in the background.
+                    if !active.isEmpty {
+                        Text(Connectivity.shared.isOnline ? "Uygulamayı kapatabilirsin" : "Bağlantı bekleniyor")
+                            .fFont(11.5, .semibold).foregroundStyle(FColor.muted)
+                    }
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 10)

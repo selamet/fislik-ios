@@ -126,6 +126,7 @@ struct ClientMonthView: View {
         }
         .animation(.easeOut(duration: 0.18), value: dialog)
         .background(FColor.bg.ignoresSafeArea())
+        .undoDeleteToast(store)
         .toolbar(.hidden, for: .navigationBar)
         .task(id: period) { await store.load(period, force: true) }
         .onChange(of: uploads.activeCount) { old, new in

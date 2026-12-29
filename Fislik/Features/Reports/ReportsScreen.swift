@@ -304,28 +304,3 @@ struct ReportTrend: View {
         .accessibilityIdentifier("report-trend")
     }
 }
-
-/// Entry to the reports screen, shown under the month totals on the home screen.
-struct ReportsRow: View {
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 10) {
-                FIconTile(icon: .chartColumn, size: 32, iconSize: 15)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("Harcama raporu").fFont(13.5, .heavy)
-                    Text("Kişi, kategori ve satıcıya göre").fFont(11.5, .semibold).foregroundStyle(FColor.muted)
-                }
-                Spacer(minLength: 0)
-                Icon(.chevronRight, size: 16).foregroundStyle(FColor.ink.opacity(0.3))
-            }
-            .foregroundStyle(FColor.ink)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
-            .fCard(radius: 14)
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("reports-row")
-    }
-}

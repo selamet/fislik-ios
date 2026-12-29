@@ -71,7 +71,9 @@ struct AccountantScreen: View {
                     if !grants.isEmpty {
                         HStack(alignment: .top, spacing: 10) {
                             Icon(.shieldCheck, size: 16).foregroundStyle(FColor.brand).padding(.top, 2)
-                            (Text("Muhasebecin fişlerini ") + Text("yalnızca görüntüleyebilir ve indirebilir").fontWeight(.bold).foregroundColor(FColor.ink) + Text(". Silme yetkisi yoktur; erişimi dilediğin an kaldırabilirsin."))
+                            (Text("Muhasebecin fişlerini görür, indirir ve sana soru sorar. Okunan bilgileri düzeltebilir, fişi işlendi olarak işaretleyebilir ya da başka aya taşıyabilir, ayı kapatabilir ve senin adına fiş yükleyebilir. ")
+                                + Text("Senin yüklediğin fişleri silemez.").fontWeight(.bold).foregroundColor(FColor.ink)
+                                + Text(" Erişimini istediğin an kaldırabilirsin."))
                                 .fFont(12, .medium).foregroundStyle(FColor.muted).lineSpacing(3)
                             Spacer(minLength: 0)
                         }

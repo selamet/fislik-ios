@@ -88,6 +88,7 @@ final class DemoData: @unchecked Sendable {
         var number: String?
     }
 
+    private var deletedReceipts: [R] = []
     private var receipts: [R] = [
         R(id: "r1", merchant: "Migros", legal: "Migros Ticaret A.Ş.", day: 24, total: "1482.35", vat: "246.52", rates: [(20, "198.12"), (10, "18.40"), (1, "30.00")], doc: "fis", processed: true, cat: "market", pay: "kredi_karti", taxId: "6220529513", office: "Büyük Mükellefler", number: "0042"),
         R(id: "r9", merchant: "ABDULLAH AKLAN UNLU MAMÜLLER SATIŞI", legal: "ABDULLAH AKLAN UNLU MAMÜLLER", day: 20, total: "450.00", vat: "40.91", rates: [(10, "40.91")], doc: "fis", processed: false, cat: "yemek", pay: "kredi_karti", number: "0029"),
@@ -513,9 +514,14 @@ final class DemoData: @unchecked Sendable {
             shares.removeAll { $0["id"] as? String == path.split(separator: "/").last.map(String.init) }
             return none
         }
-        if method == "DELETE", path.hasPrefix("/receipts/") {
-            receipts.removeAll { $0.id == url.lastPathComponent }
+        if method == "DELETE", path.hasPrefix("/receipts/"), let i = receipts.firstIndex(where: { $0.id == url.lastPathComponent }) {
+            deletedReceipts.append(receipts.remove(at: i))
             return none
+        }
+        if method == "POST", path.hasPrefix("/receipts/"), path.hasSuffix("/restore"),
+           let i = deletedReceipts.firstIndex(where: { $0.id == url.deletingLastPathComponent().lastPathComponent }) {
+            receipts.insert(deletedReceipts.remove(at: i), at: 0)
+            return ok(json(receipts[0]))
         }
         if method == "POST", path.hasPrefix("/issues/") {
             for i in receipts.indices where "i-\(receipts[i].id)" == url.deletingLastPathComponent().lastPathComponent { receipts[i].issue = nil }

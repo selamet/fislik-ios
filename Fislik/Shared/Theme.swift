@@ -43,8 +43,9 @@ enum FColor {
     static let lineStrong = Color(light: 0x0C1A18, dark: 0xFFFFFF, lightOpacity: 0.12, darkOpacity: 0.14)
     static let thumb = Color(light: 0xE3EAE8, dark: 0x22302E)
     static let tint = Color(light: 0xEEF3F2, dark: 0x1A2524)
-    static let success = Color(hex: 0x12A18A)
-    static let warning = Color(hex: 0xE08A2B)
+    // Used for small text, so at least 4.5:1 on cards and on their own tint.
+    static let success = Color(light: 0x0A7564, dark: 0x3CC4AE)
+    static let warning = Color(light: 0xA94E09, dark: 0xF0A04B)
     static let danger = Color(hex: 0xC0392B)
     static let info = Color(hex: 0x1D4ED8)
     static let scrim = Color(hex: 0x3A4846)
