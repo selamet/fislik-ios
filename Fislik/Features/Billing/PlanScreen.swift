@@ -18,6 +18,7 @@ struct PlanScreen: View {
                             FBanner(icon: .store, tone: .brand, text: Text(managed))
                                 .accessibilityIdentifier("managed-elsewhere")
                         }
+                        if let end = billing.appStoreEndDate { keepCard(billing, end: end) }
                         if let notice = store.notice { noticeBanner(notice) }
                         ForEach(store.plans) { plan in
                             PlanCard(
@@ -35,7 +36,12 @@ struct PlanScreen: View {
                         FBanner(icon: .circleAlert, tone: .danger, text: Text(error.message))
                         Button("Tekrar dene") { Task { await store.load() } }.buttonStyle(.fSecondary)
                     } else {
-                        ProgressView().padding(.top, 60)
+                        VStack(spacing: 12) {
+                            ProgressView()
+                            Text("Planlar yükleniyor").fFont(13, .semibold).foregroundStyle(FColor.muted)
+                        }
+                        .padding(.top, 60)
+                        .accessibilityElement(children: .combine)
                     }
                 }
                 .padding(.horizontal, 16)
@@ -46,6 +52,10 @@ struct PlanScreen: View {
         .background(FColor.bg.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
         .manageSubscriptionsSheet(isPresented: $managing)
+        .onChange(of: managing) { _, open in
+            // The renewal may have been switched in Apple's sheet.
+            if !open { Task { await store.refresh() } }
+        }
         .task { await store.load() }
     }
 
@@ -60,6 +70,26 @@ struct PlanScreen: View {
         case .appStore, .none:
             return nil
         }
+    }
+
+    /// Renewal is off: the plan is about to end, and only Apple's sheet can
+    /// turn it back on.
+    private func keepCard(_ billing: Billing, end: Date) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("\(billing.plan.name) planın \(TR.longDay(end)) tarihinde bitiyor").fFont(15, .heavy)
+                Text("Yenileme kapalı. O günden sonra şirket ücretsiz plana geçer.")
+                    .fFont(12.5, .semibold).foregroundStyle(FColor.muted)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            Button("Aboneliği sürdür") { managing = true }
+                .buttonStyle(.fPrimary)
+                .accessibilityIdentifier("keep-subscription")
+        }
+        .foregroundStyle(FColor.ink)
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .fCard(radius: 18)
     }
 
     private func noticeBanner(_ notice: BillingNotice) -> some View {
@@ -147,7 +177,7 @@ struct PlanHero: View {
 
     /// When the plan renews or ends, or when the monthly count starts over.
     static func statusLine(_ billing: Billing) -> String {
-        let reset = "Kullanım \(Period.current.renewalLabel)'da sıfırlanır"
+        let reset = "Kullanım \(Period.current.renewalLabelOn) sıfırlanır"
         guard let subscription = billing.subscription else { return reset }
         if subscription.isPastDue {
             return "Son ödeme alınamadı; şirket ücretsiz plan limitiyle çalışıyor."

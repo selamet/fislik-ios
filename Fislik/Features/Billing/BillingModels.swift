@@ -39,7 +39,7 @@ struct Billing: Codable, Equatable {
     let plan: Plan
     /// Can be present while `plan` is free (payment past due).
     let subscription: CompanySubscription?
-    let usage: Credits
+    var usage: Credits
     let customLimit: Bool
     /// Whether the signed-in member may buy or change the plan.
     let canManage: Bool
@@ -47,6 +47,14 @@ struct Billing: Codable, Equatable {
     /// plan in effect allows; a nil limit means unlimited.
     var memberCount: Int?
     var memberLimit: Int?
+
+    /// The day an App Store plan ends for a member who can still turn its
+    /// renewal back on; nil when there is nothing to keep.
+    var appStoreEndDate: Date? {
+        guard canManage, let subscription, subscription.source == .appStore,
+              subscription.isActive, subscription.cancelAtPeriodEnd else { return nil }
+        return subscription.currentPeriodEnd
+    }
 
     /// Whether the plan in effect has no seat left for another team member.
     var teamIsFull: Bool {

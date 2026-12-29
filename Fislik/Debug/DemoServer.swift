@@ -395,7 +395,12 @@ final class DemoData: @unchecked Sendable {
             let planIndex = args.firstIndex(of: "-demoPlan").flatMap { i in
                 i + 1 < args.count ? ["pro": 1, "business": 2][args[i + 1]] : nil
             } ?? 0
-            return ok(["plan": Self.plans[planIndex], "subscription": NSNull(),
+            // `-demoPlanEnding`: an App Store plan whose renewal was turned off.
+            let subscription: Any = args.contains("-demoPlanEnding")
+                ? ["plan": "pro", "channel": "app_store", "interval": "monthly", "status": "active",
+                   "current_period_end": "2027-01-14T09:00:00Z", "cancel_at_period_end": true] as [String: Any]
+                : NSNull()
+            return ok(["plan": Self.plans[planIndex], "subscription": subscription,
                        "usage": ["limit": 10, "used": 8, "remaining": 2, "unlimited": false],
                        "custom_limit": false, "can_manage": role != .accountant,
                        "member_count": 4, "member_limit": 1])

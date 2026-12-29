@@ -105,7 +105,7 @@ struct CreditsView: View {
             HStack {
                 Text("\(c?.used ?? 0) kullanıldı")
                 Spacer()
-                Text(c?.unlimited == true ? "Limit yok" : "\(Period.current.renewalLabel)'da \(limit)'ye yenilenir")
+                Text(c?.unlimited == true ? "Limit yok" : "\(Period.current.renewalLabelOn) \(limit) olarak yenilenir")
             }
             .fFont(12, .semibold)
             .foregroundStyle(.white.opacity(0.85))

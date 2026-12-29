@@ -64,7 +64,7 @@ extension ReceiptCard {
             Text("Tutar ve KDV okunuyor").fFont(10, .semibold).foregroundStyle(FColor.faint)
         } else if receipt.isQueued {
             Text("Analiz limiti doldu").fFont(12, .bold).foregroundStyle(FColor.muted)
-            Text("\(Period.current.renewalLabel)'da otomatik analiz").fFont(10, .semibold).foregroundStyle(FColor.faint)
+            Text("\(Period.current.renewalLabelOn) otomatik analiz").fFont(10, .semibold).foregroundStyle(FColor.faint)
         } else if receipt.isFailed && receipt.extraction?.merchantName == nil {
             HStack(spacing: 5) {
                 Icon(.triangleAlert, size: 13)

@@ -77,7 +77,9 @@ final class ReceiptStore {
     }
 
     func refreshCredits() async {
-        if let c = try? await API.credits() { credits = c }
+        guard let c = try? await API.credits() else { return }
+        credits = c
+        BillingStore.shared.update(usage: c)
     }
 
     func refreshGrants() async {

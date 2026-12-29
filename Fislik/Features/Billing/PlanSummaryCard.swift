@@ -2,9 +2,8 @@ import SwiftUI
 
 /// What a plan offers, as shown on the plan screen.
 ///
-/// Plans differ only by their monthly receipt limit today, so paid plans say
-/// "everything in the lower plan" and name the capabilities that matter at
-/// volume — none of these lines claims a capability is exclusive to a plan.
+/// The paid lines name what the free plan does not have; they mirror
+/// `PLAN_POINTS` in fislik-web `PlanPanel.tsx`.
 enum PlanFeatures {
     static func tagline(_ code: String) -> String {
         switch code {
@@ -30,15 +29,16 @@ enum PlanFeatures {
         case "pro":
             [
                 "Ücretsiz plandaki her şey",
-                "Yapay zekâ ile kategori ve KDV dağılımı analizi",
-                "Ekip üyeleriyle ortak fiş havuzu",
-                "Hatalı okumalarda yeniden analiz",
+                "Ürün bazlı KDV: indirilebilir ve indirilemez ayrımı",
+                "Kategori, satıcı ve kişi bazlı ayrıntılı rapor",
+                "Kira, maaş gibi tekrarlayan giderler",
+                "Düzenli ödemeleri kendiliğinden bulma",
+                "Banka ve kart ekstresiyle fiş karşılaştırma",
+                "Ay sonunda rapor e-postası",
             ]
         case "business":
             [
                 "Pro plandaki her şey",
-                "Kalabalık ekipler için geniş ortak havuz",
-                "Ay boyunca kesintisiz fiş okuma",
             ]
         default:
             [
@@ -132,7 +132,7 @@ struct PlanSummaryCard: View {
     }
 
     static func footnote(_ usage: Credits) -> String {
-        let reset = "\(Period.current.renewalLabel)'da sıfırlanır"
+        let reset = "\(Period.current.renewalLabelOn) sıfırlanır"
         if usage.unlimited { return "Tüm üyeler aynı havuzu kullanır" }
         if usage.exhausted { return "Limit doldu; yeni fişler okunmayı bekler · \(reset)" }
         return "Tüm üyeler aynı havuzu kullanır · \(reset)"
