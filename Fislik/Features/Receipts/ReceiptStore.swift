@@ -63,6 +63,8 @@ final class ReceiptStore {
             offline = false
             SessionCache.store(CachedMonth(state: state), key: cacheKey(period))
             if clientId == nil { WidgetSnapshot.update(from: self, period: period) }
+        } catch let e as APIError where e.isCancellation {
+            // The screen that asked went away; that says nothing about the connection.
         } catch let e as APIError {
             let unreachable = e == .offline || { if case .transport = e { return true }; return false }()
             if unreachable { offline = true }
