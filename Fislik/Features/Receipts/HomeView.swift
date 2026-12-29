@@ -126,6 +126,7 @@ struct HomeView: View {
                 FToast(text: notice) { uploads.notice = nil }
             }
         }
+        .undoDeleteToast(store)
         .onChange(of: Connectivity.shared.isOnline) { _, online in
             if online { Task { await store.load(period, force: true) } }
         }
@@ -246,38 +247,40 @@ struct HomeView: View {
 
     @ViewBuilder
     private func monthBody(receipts: [Receipt], visible: [Receipt], dupes: Set<String>) -> some View {
-        if !listLayout {
-            HStack(spacing: 8) {
-                CreditsPill(credits: store.credits) { router.receiptsPath.append(.credits) }
-                Spacer(minLength: 0)
-                if !month.lock.locked && !isUploader {
-                    Button { router.sheet = .submit } label: {
-                        HStack(spacing: 6) {
-                            Icon(.send, size: 14)
-                            Text("Muhasebeciye gönder")
-                        }
-                        .fFont(12.5, .bold)
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 13)
-                        .frame(height: 36)
-                        .background(FColor.brand, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-                        .fBrandShadow()
+        HStack(spacing: 8) {
+            CreditsPill(credits: store.credits) { router.receiptsPath.append(.credits) }
+            Spacer(minLength: 0)
+            if !month.lock.locked && !isUploader {
+                Button { router.sheet = .submit } label: {
+                    HStack(spacing: 6) {
+                        Icon(.send, size: 14)
+                        Text("Muhasebeciye gönder")
                     }
-                    .buttonStyle(.plain)
-                    .disabled(receipts.isEmpty)
+                    .fFont(12.5, .bold)
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 13)
+                    .frame(height: 36)
+                    .background(FColor.brand, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                    .fBrandShadow()
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
+                .disabled(receipts.isEmpty)
             }
+        }
 
+        if !listLayout {
             HStack(spacing: 8) {
                 FStatTile(title: "FİŞ", value: "\(receipts.count)")
                 FStatTile(title: "ANALİZ", value: "\(month.summary.analyzedCount)", suffix: "/\(receipts.count)")
                 FStatTile(title: "İŞLENEN", value: "\(receipts.filter(\.processed).count)", suffix: "/\(receipts.count)")
             }
             TotalsCard(summary: month.summary)
-            ReportsRow { router.receiptsPath.append(.reports) }
-            if !receipts.isEmpty {
-                ExportRow(canShareLink: !isUploader) { router.sheet = .export }
-            }
+        }
+        ReportsRow { router.receiptsPath.append(.reports) }
+        if !receipts.isEmpty {
+            ExportRow(canShareLink: !isUploader) { router.sheet = .export }
         }
 
         filterBar(receipts: receipts)
@@ -359,6 +362,34 @@ struct HomeView: View {
     }
 }
 
+extension View {
+    /// Offers to take back the receipt `store` deleted last.
+    func undoDeleteToast(_ store: ReceiptStore) -> some View { modifier(UndoDeleteToast(store: store)) }
+}
+
+private struct UndoDeleteToast: ViewModifier {
+    let store: ReceiptStore
+    @State private var failure: String?
+
+    func body(content: Content) -> some View {
+        content.overlay(alignment: .top) {
+            if let receipt = store.lastDeleted {
+                FToast(text: "Fiş silindi", actionTitle: "Geri al", action: { undo(receipt) }) { store.lastDeleted = nil }
+                    .id(receipt.id)
+            } else if let failure {
+                FToast(text: failure, icon: .circleAlert) { self.failure = nil }
+            }
+        }
+    }
+
+    private func undo(_ receipt: Receipt) {
+        store.lastDeleted = nil
+        Task {
+            do { try await store.restore(receipt) } catch let e as APIError { failure = e.message } catch {}
+        }
+    }
+}
+
 /// Entry to the export sheet.
 struct ExportRow: View {
     let canShareLink: Bool
@@ -402,23 +433,28 @@ struct LayoutToggle: View {
     @Binding var list: Bool
 
     var body: some View {
-        HStack(spacing: 2) {
+        HStack(spacing: 0) {
             segment(.layoutGrid, active: !list) { list = false }
             segment(.list, active: list) { list = true }
         }
-        .padding(2)
-        .background(FColor.card, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(FColor.lineStrong))
+        // The frame is drawn smaller than the 44 pt touch area.
+        .background {
+            let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+            shape.fill(FColor.card).overlay(shape.strokeBorder(FColor.lineStrong)).padding(.vertical, 5)
+        }
     }
 
     private func segment(_ icon: FIcon, active: Bool, action: @escaping () -> Void) -> some View {
         Button(action: { withAnimation(.snappy) { action() } }) {
             Icon(icon, size: 14)
                 .foregroundStyle(active ? .white : FColor.muted)
-                .frame(width: 28, height: 26)
+                .frame(width: 34, height: 28)
                 .background(active ? FColor.brand : .clear, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(active ? .isSelected : [])
         .accessibilityLabel(icon == .list ? "Liste görünümü" : "Kart görünümü")
     }
 }
@@ -440,6 +476,8 @@ struct CreditsPill: View {
             .padding(.vertical, 5)
             .background(FColor.card, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(FColor.lineStrong))
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }

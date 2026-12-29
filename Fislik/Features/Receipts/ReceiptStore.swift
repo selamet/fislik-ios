@@ -25,6 +25,9 @@ final class ReceiptStore {
     /// When set, the store reads/writes on behalf of this client (accountant mode).
     var clientId: String?
 
+    /// The receipt deleted last, while it can still be taken back from a toast.
+    var lastDeleted: Receipt?
+
     private var pollTask: Task<Void, Never>?
 
     func state(_ period: Period) -> MonthState { months[period] ?? MonthState() }
@@ -172,6 +175,13 @@ final class ReceiptStore {
     func delete(_ receipt: Receipt) async throws {
         try await API.deleteReceipt(receipt.id)
         remove(receipt.id)
+        lastDeleted = receipt
+        if let p = Period(receipt.period) { await load(p, force: true) }
+    }
+
+    /// Undoes `delete`.
+    func restore(_ receipt: Receipt) async throws {
+        upsert(try await API.restoreReceipt(receipt.id))
         if let p = Period(receipt.period) { await load(p, force: true) }
     }
 
@@ -229,6 +239,7 @@ final class ReceiptStore {
         months = [:]
         credits = nil
         grants = []
+        lastDeleted = nil
         pollTask?.cancel()
     }
 }

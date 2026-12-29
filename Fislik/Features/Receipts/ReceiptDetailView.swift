@@ -289,7 +289,7 @@ struct ReceiptDetailView: View {
             .disabled(!canDelete)
             .opacity(canDelete ? 1 : 0.5)
             Spacer()
-            Text(canDelete ? "Silinen fiş geri alınamaz" : receipt.processed ? "İşlenmiş fiş silinemez" : store.isAccountantMode ? "Yalnızca senin yüklediğin fişleri silebilirsin" : "Ay kapalı — fiş silinemez")
+            Text(canDelete ? "Sildikten hemen sonra geri alabilirsin" : receipt.processed ? "İşlenmiş fiş silinemez" : store.isAccountantMode ? "Yalnızca senin yüklediğin fişleri silebilirsin" : "Ay kapalı — fiş silinemez")
                 .fFont(11, .semibold).foregroundStyle(FColor.faint).multilineTextAlignment(.trailing)
         }
         .padding(.horizontal, 16)
@@ -329,7 +329,7 @@ struct ReceiptDetailView: View {
                 }
             }) {
                 (Text("\(receipt.merchant) · \(TR.money(receipt.total))").fontWeight(.heavy).foregroundColor(FColor.ink)
-                 + Text(" kalıcı olarak silinsin mi? Muhasebecin bu fişi artık göremez ve ay toplamından düşer."))
+                 + Text(" silinsin mi? Artık görünmez ve ay toplamından düşer. Sildikten hemen sonra geri alabilirsin."))
                     .dialogMessage()
             }
         case .reanalyze:

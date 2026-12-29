@@ -108,6 +108,11 @@ enum API {
         try await client.send(.delete, "/receipts/\(id)")
     }
 
+    /// Undoes `deleteReceipt`.
+    static func restoreReceipt(_ id: String) async throws -> Receipt {
+        try await client.request(.post, "/receipts/\(id)/restore")
+    }
+
     static func summary(_ period: Period, clientId: String? = nil) async throws -> MonthSummary {
         try await client.request(.get, "/receipts/summary", query: ["period": period.raw, "client_id": clientId])
     }

@@ -245,10 +245,12 @@ struct FChip: View {
                 .fFont(12, .bold)
                 .lineLimit(1)
                 .padding(.horizontal, 11)
-                .frame(height: 28)
+                .frame(height: 30)
                 .foregroundStyle(foreground)
                 .background(background, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(border))
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
@@ -573,13 +575,30 @@ struct FlowLayout: Layout {
 struct FToast: View {
     let text: String
     var icon: FIcon = .circleCheck
+    /// One action on the message, e.g. undoing what it reports.
+    var actionTitle: String?
+    var action: () -> Void = {}
     let onDismiss: () -> Void
+
+    /// The toast is dark in both appearances.
+    private static let accent = Color(hex: 0x4FD1BC)
 
     var body: some View {
         HStack(spacing: 10) {
-            Icon(icon, size: 16).foregroundStyle(FColor.success)
+            Icon(icon, size: 16).foregroundStyle(Self.accent)
             Text(text).fFont(13, .semibold).foregroundStyle(.white)
             Spacer(minLength: 0)
+            if let actionTitle {
+                Button(action: action) {
+                    Text(actionTitle)
+                        .fFont(13, .heavy)
+                        .foregroundStyle(Self.accent)
+                        .frame(minWidth: 56, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .padding(.vertical, -12)
+            }
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
@@ -589,7 +608,8 @@ struct FToast: View {
         .transition(.move(edge: .top).combined(with: .opacity))
         .onTapGesture(perform: onDismiss)
         .task {
-            try? await Task.sleep(for: .seconds(4))
+            // An action has to be read and reached. Cancelled = already gone.
+            guard (try? await Task.sleep(for: .seconds(actionTitle == nil ? 4 : 8))) != nil else { return }
             onDismiss()
         }
     }
