@@ -447,6 +447,9 @@ struct InviteLookup: Codable, Equatable {
     let email: String
     let accountExists: Bool
     let accountRole: UserRole?
+    /// The plan the inviting accountant already paid for; accepting opens it.
+    var plan: String?
+    var planInterval: String?
 
     /// The account role the invite is for (member invites are for clients).
     var invitedAccountRole: UserRole {
@@ -461,4 +464,6 @@ struct JoinedViaInvite: Codable, Equatable {
     let companyName: String?
     let role: String
     let inviterName: String?
+    /// The accountant-paid plan that opened with it.
+    var plan: String?
 }

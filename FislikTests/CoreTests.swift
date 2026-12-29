@@ -384,6 +384,19 @@ final class InviteCopyTests: XCTestCase {
     func testHeadline() {
         let info = InviteLookup(kind: .member, inviterName: "S", companyName: "ABC", role: "uploader", email: "d@x", accountExists: false, accountRole: nil)
         XCTAssertEqual(InviteCopy.headline(info), "ABC şirketine fiş yükleyici olarak davet edildin")
+        XCTAssertNil(InviteCopy.planLine(info))
+    }
+
+    func testPlanTheAccountantPaidFor() throws {
+        let json = """
+        {"kind":"grant","inviter_name":"Zeynep Kaya","company_name":null,"role":"client","email":"m@x.com",
+         "account_exists":false,"account_role":null,"plan":"business","plan_interval":"yearly"}
+        """
+        let info = try APIClient.decoder.decode(InviteLookup.self, from: Data(json.utf8))
+        XCTAssertEqual(
+            InviteCopy.planLine(info),
+            "1 yıllık İşletme planını Zeynep Kaya karşılıyor. Daveti kabul ettiğinde plan açılır; senden ücret alınmaz."
+        )
     }
 }
 

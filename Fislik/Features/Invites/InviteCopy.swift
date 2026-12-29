@@ -23,6 +23,17 @@ enum InviteCopy {
         return "\(info.inviterName ?? "Muhasebecin") seni mükellefi olarak eklemek istiyor"
     }
 
+    static func planName(_ code: String) -> String {
+        ["pro": "Pro", "business": "İşletme"][code] ?? code
+    }
+
+    /// Tells the client that their accountant already paid for the plan; nil for other invites.
+    static func planLine(_ info: InviteLookup) -> String? {
+        guard let plan = info.plan else { return nil }
+        let period = info.planInterval == "yearly" ? "1 yıllık" : "1 aylık"
+        return "\(period) \(planName(plan)) planını \(info.inviterName ?? "muhasebecin") karşılıyor. Daveti kabul ettiğinde plan açılır; senden ücret alınmaz."
+    }
+
     static func benefits(kind: InviteKind, role: String) -> [String] {
         switch (kind, role) {
         case (.member, "uploader"):

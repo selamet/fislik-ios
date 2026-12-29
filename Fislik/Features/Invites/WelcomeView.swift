@@ -21,6 +21,9 @@ struct WelcomeView: View {
                     .fFont(24, .heavy, tracking: -0.5)
                     .multilineTextAlignment(.center)
                     .accessibilityAddTraits(.isHeader)
+                if let plan = joined.plan {
+                    Text("\(InviteCopy.planName(plan)) planın açık.").fFont(15, .bold).foregroundStyle(FColor.muted)
+                }
             }
             VStack(alignment: .leading, spacing: 10) {
                 ForEach(InviteCopy.benefits(kind: joined.kind, role: joined.role), id: \.self) { text in
