@@ -9,7 +9,6 @@ struct AddReceiptSheet: View {
     @Environment(ClientRouter.self) private var router: ClientRouter?
     @Environment(\.dismiss) private var dismiss
     @State private var store = ReceiptStore.shared
-    @State private var photos: [PhotosPickerItem] = []
     @State private var pickingPhotos = false
     @State private var pickingPDF = false
     @State private var showCamera = false
@@ -77,24 +76,10 @@ struct AddReceiptSheet: View {
         .padding(.bottom, 12)
         .background(FColor.bg.ignoresSafeArea())
         .fSelfSizingSheet()
-        .photosPicker(isPresented: $pickingPhotos, selection: $photos, maxSelectionCount: 30, matching: .images, preferredItemEncoding: .compatible)
+        .receiptPhotosPicker(isPresented: $pickingPhotos, period: targetPeriod, clientId: clientId) { dismiss() }
         .fileImporter(isPresented: $pickingPDF, allowedContentTypes: [.pdf], allowsMultipleSelection: true) { result in
             if case .success(let urls) = result {
                 for url in urls { UploadQueue.shared.enqueue(pdfURL: url, period: targetPeriod, clientId: clientId) }
-                dismiss()
-            }
-        }
-        .onChange(of: photos) { _, items in
-            guard !items.isEmpty else { return }
-            let period = targetPeriod
-            Task {
-                for (i, item) in items.enumerated() {
-                    if let data = try? await item.loadTransferable(type: Data.self) {
-                        let name = item.itemIdentifier.map { "IMG_\($0.prefix(4)).jpg" } ?? "IMG_\(i + 1).jpg"
-                        UploadQueue.shared.enqueue(imageData: data, filename: name, period: period, clientId: clientId)
-                    }
-                }
-                photos = []
                 dismiss()
             }
         }

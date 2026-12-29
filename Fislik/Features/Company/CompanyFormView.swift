@@ -324,8 +324,8 @@ struct CompanySetupView: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        CompanyFormView(mode: .onboarding) { skipped in
-            app.companyDone(skipped: skipped)
+        CompanyFormView(mode: .onboarding) { _ in
+            app.companyDone()
         }
     }
 }

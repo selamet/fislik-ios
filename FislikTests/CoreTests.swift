@@ -345,10 +345,14 @@ final class InviteRoutingTests: XCTestCase {
         XCTAssertNil(AppModel.inviteToken(of: .camera))
     }
 
-    func testSkipsCompanySetupAfterJoiningThroughInvite() {
-        XCTAssertFalse(AppModel.skipsCompanySetup(joined: nil))
-        let joined = JoinedViaInvite(kind: .member, companyId: "c1", companyName: "ABC", role: "uploader", inviterName: nil)
-        XCTAssertTrue(AppModel.skipsCompanySetup(joined: joined))
+    func testStartingFromTheIntroOpensRegistration() {
+        let app = AppModel()
+        app.phase = .onboarding
+        app.finishOnboarding(register: true)
+        XCTAssertEqual(app.phase, .auth)
+        XCTAssertTrue(app.opensRegister)
+        app.finishOnboarding(register: false)
+        XCTAssertFalse(app.opensRegister)
     }
 
     func testInviteLinkSkipsIntroPager() {
@@ -453,11 +457,6 @@ final class InviteReviewFixTests: XCTestCase {
         XCTAssertEqual(app.joined, joined)
         app.presentQueuedWelcome()
         XCTAssertEqual(app.joined, joined)
-    }
-
-    func testLoginThroughInviteSkipsCompanySetup() {
-        XCTAssertTrue(AppModel.skipsCompanySetup(joined: nil, inviteInProgress: true))
-        XCTAssertFalse(AppModel.skipsCompanySetup(joined: nil, inviteInProgress: false))
     }
 
     func testLeavingTheLandingForgetsTheInvite() {

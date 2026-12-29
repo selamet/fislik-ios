@@ -44,6 +44,9 @@ final class AppModel {
     var sessionExpired = false
     var pendingLink: DeepLink?
     var unreadCount = 0
+    /// Someone who came through the intro has no account yet: the auth flow
+    /// opens on the registration form, then clears this.
+    var opensRegister = false
     /// Set when an invite just put the user in a company or grant; the tab
     /// views show the welcome screen for it, then clear it.
     var joined: JoinedViaInvite?
@@ -55,8 +58,6 @@ final class AppModel {
     @AppStorage("onboardingDone") private var onboardingDone = false
     @ObservationIgnored
     @AppStorage("faceIDEnabled") var faceIDEnabled = false
-    @ObservationIgnored
-    @AppStorage("companySkipped") private var companySkipped = false
 
     private(set) var token: String? {
         didSet { TokenBox.shared.value = token }
@@ -116,14 +117,15 @@ final class AppModel {
         }
     }
 
-    func finishOnboarding() {
+    func finishOnboarding(register: Bool) {
         onboardingDone = true
+        opensRegister = register
         phase = .auth
     }
 
     // MARK: Auth
 
-    func signedIn(_ auth: AuthResponse, inviteInProgress: Bool = false) async {
+    func signedIn(_ auth: AuthResponse) async {
         token = auth.accessToken
         Keychain.saveToken(auth.accessToken)
         if faceIDEnabled { _ = Keychain.saveBiometricToken(auth.accessToken) }
@@ -131,26 +133,22 @@ final class AppModel {
         sessionExpired = false
         onboardingDone = true
         if let joinedViaInvite = auth.joinedViaInvite { joined = joinedViaInvite }
-        await routeAfterLogin(inviteInProgress: inviteInProgress)
+        await routeAfterLogin()
         if let joinedViaInvite = auth.joinedViaInvite { await didJoin(joinedViaInvite) }
     }
 
-    private func routeAfterLogin(inviteInProgress: Bool = false) async {
+    /// Everyone lands on their receipts. The tax profile is asked for later,
+    /// when the month is about to be sent (`SubmitMonthSheet`) and in Profile.
+    private func routeAfterLogin() async {
         SessionCache.user = user
         if user?.role == .client {
             await CompanyStore.shared.load()
             await CompanyStore.shared.loadInvites()
         }
-        if user?.role == .client, !companySkipped, !Self.skipsCompanySetup(joined: joined, inviteInProgress: inviteInProgress),
-           (try? await API.company()) == .some(nil) {
-            phase = .companySetup
-        } else {
-            phase = .main
-        }
+        phase = .main
     }
 
-    func companyDone(skipped: Bool) {
-        if skipped { companySkipped = true }
+    func companyDone() {
         phase = .main
     }
 
@@ -256,13 +254,6 @@ final class AppModel {
         case .invite(let token), .memberInvite(let token): token
         default: nil
         }
-    }
-
-    /// Joining through an invite replaces the new-user company setup.
-    /// Logging in to accept an invite skips it too: the invite is accepted
-    /// (or its sheet opens) right after, and setup would flash or block it.
-    static func skipsCompanySetup(joined: JoinedViaInvite?, inviteInProgress: Bool = false) -> Bool {
-        joined != nil || inviteInProgress
     }
 
     /// Accepts `https://fislik.selamet.dev/davet/{token}`, `/sifre-sifirla/{token}`, `/fis/{id}` and `fislik://…` equivalents.
