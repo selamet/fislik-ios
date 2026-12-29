@@ -54,6 +54,14 @@ Gizlilik Politikası: https://fislik.selamet.dev/gizlilik
 ## Keywords (100, comma-separated)
 fiş,fatura,kdv,muhasebe,muhasebeci,mali müşavir,gider,e-fatura,e-arşiv,tarayıcı,vergi,makbuz
 
+## What's New (1.6)
+• Dışa aktar ve paylaş: ayını Excel, CSV, PDF ya da ZIP olarak al; muhasebecin Fişlik kullanmıyorsa süreli bir bağlantı gönder.
+• Muhasebecinin sorusuna yazarak yanıt ver; yanıtın ona bildirim olarak gitsin.
+• Yanlışlıkla sildiğin fişi hemen geri al.
+• Ay sonu hatırlatmaları artık ayarlar ekranını açmadan da çalışır.
+• Yenilemesi kapalı planını plan ekranından sürdür.
+• İlk fişe daha kısa yol, daha okunur renkler ve daha büyük düğmeler.
+
 ## What's New (1.5)
 • Çektiğin fişleri gör: kamerada soldaki küçük resme dokun, bu çekimdeki tüm fişleri tam ekran incele.
 • Kırp ve düzelt: otomatik kırpma yanlış olduysa fişin köşelerini sürükleyerek yeniden kırp, gerekirse döndür.
@@ -117,6 +125,9 @@ Upload order: 01-home, 02-detail, 03-add, 04-send, 05-notifications, 06-clients,
   PDF, .xlsx or CSV card statement from Files; it is read on our server and the file is not stored) and detected
   subscriptions are part of the Pro and Business subscriptions; on the free plan these sections show a short explanation
   instead. A photo that contains several receipts is now saved as one receipt per document.
+  Version 1.6: on the Fişler tab, "Dışa aktar" exports the month (Excel, CSV, PDF, ZIP) or creates a read-only link with an
+  expiry date that the user can close at any time. The user can write an answer to an accountant's question on a receipt, and
+  a deleted receipt can be restored for a few seconds ("Geri al"). There are no new purchases or permissions.
 
 ## App Privacy (nutrition label)
 Data used to track you: **None**.
