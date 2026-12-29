@@ -23,6 +23,11 @@ enum EmailCodeCopy {
 /// address (`user.emailVerified == false`). Not blocking: it only opens the
 /// code sheet. Invites sent to the address reach the account once verified.
 struct EmailVerifyBanner: View {
+    /// Shown above the root tabs only, never over a pushed screen.
+    static func isNeeded(_ user: User?) -> Bool {
+        user?.needsEmailVerification == true && user?.impersonated != true
+    }
+
     @Environment(AppModel.self) private var app
     @State private var showSheet = false
 

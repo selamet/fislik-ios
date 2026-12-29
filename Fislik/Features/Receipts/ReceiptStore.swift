@@ -20,6 +20,7 @@ final class ReceiptStore {
     private(set) var months: [Period: MonthState] = [:]
     private(set) var credits: Credits?
     private(set) var grants: [Grant] = []
+    private(set) var grantsLoaded = false
     var error: APIError?
     var offline = false
     /// When set, the store reads/writes on behalf of this client (accountant mode).
@@ -33,6 +34,16 @@ final class ReceiptStore {
     func state(_ period: Period) -> MonthState { months[period] ?? MonthState() }
 
     var activeAccountant: Grant? { grants.first { $0.status == .active } }
+
+    /// The user has seen the app read at least one receipt.
+    var hasReadReceipt: Bool {
+        months.values.contains { $0.receipts.contains { $0.extraction?.status == .done } }
+    }
+
+    /// Next step after the first reading: nobody to send the month to yet.
+    var needsAccountant: Bool {
+        grantsLoaded && hasReadReceipt && !grants.contains { $0.status == .active || $0.status == .pending }
+    }
 
     // MARK: Loading
 
@@ -84,7 +95,10 @@ final class ReceiptStore {
     }
 
     func refreshGrants() async {
-        if let g = try? await API.grants() { grants = g }
+        if let g = try? await API.grants() {
+            grants = g
+            grantsLoaded = true
+        }
     }
 
     func refreshAll(_ period: Period) async {
@@ -240,6 +254,7 @@ final class ReceiptStore {
         credits = nil
         grants = []
         lastDeleted = nil
+        grantsLoaded = false
         pollTask?.cancel()
     }
 }
