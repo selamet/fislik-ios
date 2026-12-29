@@ -46,7 +46,7 @@ struct SubmitMonthSheet: View {
                 .padding(.horizontal, 14).padding(.vertical, 12)
                 .fCard(radius: 16)
             } else {
-                FBanner(icon: .userPlus, tone: .warning, text: Text("Bağlı muhasebecin yok. Göndermek için önce muhasebecini davet et."))
+                FBanner(icon: .userPlus, tone: .warning, text: Text("Bağlı muhasebecin yok. Muhasebecini davet et ya da Fişlik kullanmıyorsa ayı dosya veya bağlantı olarak gönder."))
             }
 
             HStack(spacing: 8) {
@@ -93,6 +93,12 @@ struct SubmitMonthSheet: View {
                     router.sheet = .inviteAccountant
                 } label: { FButtonLabel(title: "Muhasebeci davet et", icon: .userPlus) }
                 .buttonStyle(.f(.primary, height: 52, fontSize: 16, radius: 16))
+                Button {
+                    dismiss()
+                    router.sheet = .export
+                } label: { FButtonLabel(title: "Dosya ya da bağlantı olarak gönder", icon: .share) }
+                .buttonStyle(.f(.secondary, height: 48, fontSize: 14.5, radius: 16))
+                .disabled(receipts.isEmpty)
             } else {
                 Button(action: send) {
                     FButtonLabel(title: sent ? "Gönderildi" : canSend ? "Gönder · \(receipts.count) fiş" : "Bu ay zaten gönderildi", icon: sent ? .check : .send, loading: sending)

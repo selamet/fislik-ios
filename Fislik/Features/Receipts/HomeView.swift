@@ -17,6 +17,7 @@ enum ClientSheet: Identifiable {
     case addReceipt
     case camera
     case submit
+    case export
     case inviteAccountant
     case companySwitcher
     case inviteMember
@@ -277,6 +278,9 @@ struct HomeView: View {
             }
             TotalsCard(summary: month.summary)
             ReportsRow { router.receiptsPath.append(.reports) }
+            if !receipts.isEmpty {
+                ExportRow(canShareLink: !isUploader) { router.sheet = .export }
+            }
         }
 
         filterBar(receipts: receipts)
@@ -358,6 +362,44 @@ struct HomeView: View {
             }
             LayoutToggle(list: $listLayout)
         }
+    }
+}
+
+/// Entry to the export sheet.
+struct ExportRow: View {
+    let canShareLink: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 10) {
+                FIconTile(icon: .share, size: 32, iconSize: 15)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(canShareLink ? "Dışa aktar ve paylaş" : "Dışa aktar").fFont(13.5, .heavy)
+                    Text(canShareLink ? "Excel, PDF, ZIP ya da bağlantı" : "Excel, PDF ya da ZIP").fFont(11.5, .semibold).foregroundStyle(FColor.muted)
+                }
+                Spacer(minLength: 0)
+                Icon(.chevronRight, size: 16).foregroundStyle(FColor.ink.opacity(0.3))
+            }
+            .foregroundStyle(FColor.ink)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .fCard(radius: 14)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("export-row")
+    }
+}
+
+/// The active company's own month in the export sheet.
+struct OwnMonthExportSheet: View {
+    let period: Period
+
+    var body: some View {
+        let company = CompanyStore.shared.active
+        let receipts = ReceiptStore.shared.state(period).receipts
+        ExportSheet(clientName: company?.name ?? "Fişlik", clientId: nil, period: period, all: receipts, filtered: receipts,
+                    canShareLink: company?.role != .uploader)
     }
 }
 

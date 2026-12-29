@@ -104,6 +104,7 @@ final class DemoData: @unchecked Sendable {
     private var readIds: Set<String> = ["n3", "n4", "n5", "n6"]
     private var locked: Set<String> = []
     private var sentAt: [String: Date] = [:]
+    private var shares: [[String: Any]] = []
     /// Manual expenses, created lazily for the current month.
     private lazy var expenses: [[String: Any]] = [
         expense("e1", day: 1, amount: "15000.00", vat: "2500.00", category: "kira", "Ofis kirası", recurring: true),
@@ -370,6 +371,15 @@ final class DemoData: @unchecked Sendable {
             return ok(created, 201)
         case ("GET", "/receipts/period-lock"):
             return ok(["locked": locked.contains(period ?? "") || period == current.adding(-2).raw, "locked_at": iso(DemoClock.now.addingTimeInterval(-86400 * 20))])
+        case ("GET", "/receipts/shares"):
+            return ok(shares.map { $0.filter { $0.key != "url" } })
+        case ("POST", "/receipts/shares"):
+            let id = "share\(shares.count + 1)"
+            let days = bodyJSON["days"] as? Int ?? 30
+            shares.append(["id": id, "period": bodyJSON["period"] as? String ?? "", "created_at": iso(DemoClock.now),
+                           "expires_at": iso(DemoClock.now.addingTimeInterval(86400 * Double(days))),
+                           "url": "https://fislik.selamet.dev/paylasim/demo-\(id)"])
+            return ok(shares.last!)
         case ("GET", "/receipts/submission"):
             let sent = sentAt[period ?? ""] ?? (period == current.previous.raw ? DemoClock.now.addingTimeInterval(-86400 * 27) : nil)
             return ok(["last_sent_at": sent.map(iso) ?? NSNull(), "can_send": sent == nil, "active_receipt_count": month(period).count, "has_accountant": true])
@@ -498,6 +508,10 @@ final class DemoData: @unchecked Sendable {
             if method == "DELETE" { expenses.remove(at: i); return none }
             expenses[i] = expenseFrom(bodyJSON, id: url.lastPathComponent)
             return ok(expenses[i])
+        }
+        if method == "DELETE", path.hasPrefix("/receipts/shares/") {
+            shares.removeAll { $0["id"] as? String == path.split(separator: "/").last.map(String.init) }
+            return none
         }
         if method == "DELETE", path.hasPrefix("/receipts/") {
             receipts.removeAll { $0.id == url.lastPathComponent }
